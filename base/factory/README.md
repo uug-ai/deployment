@@ -15,7 +15,7 @@ deploy, configure and observe Agents (one Deployment + Service per camera).
 
 | File | Kind | Purpose |
 | ---- | ---- | ------- |
-| [`kerberos-factory-deployment.yaml`](./kerberos-factory-deployment.yaml) | `Deployment` | Hardened `ghcr.io/uug-ai/factory:v2.0.13`, pinned to its verified multi-architecture digest, container port `8080`. |
+| [`kerberos-factory-deployment.yaml`](./kerberos-factory-deployment.yaml) | `Deployment` | Hardened `ghcr.io/uug-ai/factory:v2.13.12`, pinned to its verified multi-architecture digest, container port `8080`. |
 | [`kerberos-factory-service.yaml`](./kerberos-factory-service.yaml) | `Service` | Exposes Factory on `NodePort` **30079** (a `LoadBalancer` variant is included, commented out). |
 | [`kerberos-factory-clusterrole.yaml`](./kerberos-factory-clusterrole.yaml) | `ClusterRole` + `ClusterRoleBinding` | Grants the `default` ServiceAccount in `kerberos-factory` the API access Factory needs to manage Agents. |
 
@@ -52,6 +52,44 @@ Other relevant environment variables:
 | `NAMESPACE` | `kerberos-factory` | Namespace Factory schedules Agents into. |
 | `PORT` | `8080` | Unprivileged HTTP listener used by the hardened image. |
 | `K8S_PROXY` | `http://localhost:8080` | Internal proxy address Factory calls for the `/kubernetes` API. |
+
+## Connect Factory to Hub
+
+Optional. The Deployment reads extra variables from a Secret named `factory-hub`
+when it exists. Leave out what you do not need:
+
+| Variable | Meaning |
+| -------- | ------- |
+| `FACTORY_HUB_URI`, `FACTORY_HUB_KEY`, `FACTORY_HUB_PRIVATE_KEY` | Hub API URL and the key pair Factory reports with. Its heartbeat is always encrypted with the private key. |
+| `FACTORY_KEY` | Identity of this Factory in Hub, for example 30 random characters. Required to connect; keep it the same. |
+| `FACTORY_MQTT_URI`, `FACTORY_MQTT_USERNAME`, `FACTORY_MQTT_PASSWORD` | MQTT broker for commands from Hub. Without it Hub shows the Factory read-only. |
+| `FACTORY_AGENTS_HUB_URI`, `FACTORY_AGENTS_HUB_KEY`, `FACTORY_AGENTS_HUB_PRIVATE_KEY` | Hub account for the Agents. |
+| `FACTORY_AGENTS_ENCRYPTION_PRIVATE_KEY`, `FACTORY_AGENTS_ENCRYPTION_SYMMETRIC_KEY` | End-to-end encryption keys for the Agents and for Factory's own commands from Hub. Encryption is on once both are set. |
+| `FACTORY_AGENTS_ENCRYPTION_FINGERPRINT` | Fingerprint of that key pair (optional). |
+| `FACTORY_AGENTS_ENCRYPTION` | `false` stores the keys and leaves the encryption off. |
+| `FACTORY_AGENTS_ENCRYPTION_RECORDINGS` | `true` also encrypts recordings, while the encryption is on. |
+
+The encryption variables have the same values as `AGENT_ENCRYPTION_*` on an Agent;
+the private key may be one line with `\n` between its lines. Put the secret values
+in files only you can read, so they do not end up in your shell history:
+
+```bash
+kubectl create secret generic factory-hub -n kerberos-factory \
+  --from-literal=FACTORY_HUB_URI=https://api.cloud.kerberos.io \
+  --from-literal=FACTORY_HUB_KEY='your-hub-public-key' \
+  --from-literal=FACTORY_KEY='30-random-characters' \
+  --from-literal=FACTORY_AGENTS_ENCRYPTION_FINGERPRINT='your-fingerprint' \
+  --from-file=FACTORY_HUB_PRIVATE_KEY=./hub-private-key \
+  --from-file=FACTORY_AGENTS_ENCRYPTION_PRIVATE_KEY=./encryption-private-key.pem \
+  --from-file=FACTORY_AGENTS_ENCRYPTION_SYMMETRIC_KEY=./encryption-symmetric-key
+kubectl rollout restart deployment/factory -n kerberos-factory
+```
+
+Factory writes the `FACTORY_AGENTS_*` values into its global configuration at a
+start, while that has none, and never over values that are there. Agents that
+already run need a restart. In the `configmap` mode of this base the global
+configuration, these keys included, is a ConfigMap in plain text: use the
+[`secret` store](#switching-the-configuration-store) to keep them in a Secret.
 
 ## Hardened runtime and upgrades
 

@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: factory
-        image: ghcr.io/uug-ai/factory:v2.0.13@sha256:ade073660d911ca66d75b2abc298f1ddcbfbfe43aeed44e60fc1984b49b73d95
+        image: ghcr.io/uug-ai/factory:v2.13.12@sha256:93e1685a4a5f445093b3b317ddabf4b0972732cd97ac40c84c48e8064e7bb0c3
         securityContext:
           runAsNonRoot: true
           runAsUser: 65532
@@ -68,6 +68,13 @@ spec:
             mountPath: /home/factory/config
           - name: factory-tmp
             mountPath: /tmp
+        # Optional: the connection to Hub and the Agents' encryption keys
+        # (FACTORY_HUB_*, FACTORY_AGENTS_*). See "Connect Factory to Hub" in
+        # the README of this folder.
+        envFrom:
+        - secretRef:
+            name: factory-hub
+            optional: true
         env:
         - name: PORT
           value: "8080"
