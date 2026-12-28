@@ -66,20 +66,22 @@ when it exists. Leave out what you do not need:
 | `FACTORY_AGENTS_HUB_URI`, `FACTORY_AGENTS_HUB_KEY`, `FACTORY_AGENTS_HUB_PRIVATE_KEY` | Hub account for the Agents. |
 | `FACTORY_AGENTS_ENCRYPTION_PRIVATE_KEY`, `FACTORY_AGENTS_ENCRYPTION_SYMMETRIC_KEY` | End-to-end encryption keys for the Agents and for Factory's own commands from Hub. Encryption is on once both are set. |
 | `FACTORY_AGENTS_ENCRYPTION_FINGERPRINT` | Fingerprint of that key pair (optional). |
-| `FACTORY_AGENTS_ENCRYPTION`, `FACTORY_AGENTS_ENCRYPTION_RECORDINGS` | `false` keeps the encryption off; `true` also encrypts recordings. |
+| `FACTORY_AGENTS_ENCRYPTION` | `false` stores the keys and leaves the encryption off. |
+| `FACTORY_AGENTS_ENCRYPTION_RECORDINGS` | `true` also encrypts recordings, while the encryption is on. |
 
-They have the same values as `AGENT_ENCRYPTION_*` on an Agent. The private key may
-be one line with `\n` between its lines, or a file:
+The encryption variables have the same values as `AGENT_ENCRYPTION_*` on an Agent;
+the private key may be one line with `\n` between its lines. Put the secret values
+in files only you can read, so they do not end up in your shell history:
 
 ```bash
 kubectl create secret generic factory-hub -n kerberos-factory \
   --from-literal=FACTORY_HUB_URI=https://api.cloud.kerberos.io \
-  --from-literal=FACTORY_HUB_KEY=<public key> \
-  --from-literal=FACTORY_HUB_PRIVATE_KEY=<private key> \
-  --from-literal=FACTORY_KEY=<30 random characters> \
-  --from-literal=FACTORY_AGENTS_ENCRYPTION_FINGERPRINT=<fingerprint> \
-  --from-file=FACTORY_AGENTS_ENCRYPTION_PRIVATE_KEY=./private-key.pem \
-  --from-literal=FACTORY_AGENTS_ENCRYPTION_SYMMETRIC_KEY=<symmetric key>
+  --from-literal=FACTORY_HUB_KEY='your-hub-public-key' \
+  --from-literal=FACTORY_KEY='30-random-characters' \
+  --from-literal=FACTORY_AGENTS_ENCRYPTION_FINGERPRINT='your-fingerprint' \
+  --from-file=FACTORY_HUB_PRIVATE_KEY=./hub-private-key \
+  --from-file=FACTORY_AGENTS_ENCRYPTION_PRIVATE_KEY=./encryption-private-key.pem \
+  --from-file=FACTORY_AGENTS_ENCRYPTION_SYMMETRIC_KEY=./encryption-symmetric-key
 kubectl rollout restart deployment/factory -n kerberos-factory
 ```
 
