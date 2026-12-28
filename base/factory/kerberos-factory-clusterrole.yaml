@@ -6,6 +6,14 @@ rules:
   - apiGroups: ["", "apps"]
     resources: ["pods", "pods/log", "deployments", "services", "services/proxy", "endpoints", "nodes", "configmaps"]
     verbs: ["get", "list", "create", "update", "delete", "watch"]
+  # Labels the Agents of a Factory with a FACTORY_KEY, and restarts them.
+  - apiGroups: ["", "apps"]
+    resources: ["configmaps", "services", "deployments"]
+    verbs: ["patch"]
+  # Tells why an Agent's upgrade waits or fails.
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list"]
 ---
 kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
